@@ -15,6 +15,10 @@
     <a href="https://foodpilot-customer.netlify.app/"><img src="https://img.shields.io/badge/Live-Customer%20App-22c55e?style=for-the-badge" alt="Customer App"></a>
     <a href="https://food-pilot.netlify.app/"><img src="https://img.shields.io/badge/Live-Admin%20%26%20Staff%20Portal-6366f1?style=for-the-badge" alt="Admin Portal"></a>
   </p>
+
+  <p>
+    <a href="https://github.com/neerajsait/FoodPilot/actions/workflows/tests.yml"><img src="https://github.com/neerajsait/FoodPilot/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  </p>
 </div>
 
 ## 🌐 Live Demo
@@ -26,7 +30,15 @@
 
 The backend API runs on an **Oracle Cloud** VM. The two frontends are hosted on Netlify.
 
-## Stack
+**Try it without signing up:** browse and guest-checkout on the customer storefront, or use the **demo-account buttons** on the admin portal login.
+
+**By the numbers:** 3 portals (customer, POS/kitchen, admin) · Razorpay payments with webhook fallback · 15 backend test files in CI · load-tested 200/200 requests (median 833 ms, p95 1.18 s, 4 Oct 2026) · OWASP ZAP scan setup in `zap-scan/`.
+
+<!-- TODO: add screenshots here — storefront, POS, kitchen display, admin dashboard.
+     Upload images to docs/screenshots/ and reference them like:
+     ![Customer storefront](docs/screenshots/storefront.png) -->
+
+## ✨ Features
 
 **Customer Storefront**
 - Dynamic menus with product detail pages
@@ -46,8 +58,27 @@ The backend API runs on an **Oracle Cloud** VM. The two frontends are hosted on 
 - Parameterized queries, input sanitization and HTML escaping
 - MIME-validated file uploads
 - Fernet-encrypted payment credentials and HMAC-verified webhooks
+- OWASP ZAP scanning setup (`zap-scan/`) with OpenAPI specs for authenticated scans
 
-## 🏗 Tech Stack
+## 🏗️ Architecture
+
+```
+Customer storefront (React, Netlify) ──┐
+                                       ├──► Flask API (Gunicorn, Oracle Cloud)
+Admin / POS / Kitchen (React, Netlify) ┘         │
+                                                 ├──► MySQL 8.0 (orders, menu, stock)
+                                                 ├──► Redis (rate limiting, JWT blocklist)
+                                                 └──► Razorpay (orders, signature verify, webhooks)
+
+Docker Compose runs backend + MySQL + Redis + both frontends locally.
+GitHub Actions runs the backend test suite and a scheduled security audit.
+```
+
+The three portals are separate frontends by design: customers, outlet staff, and admin each get an interface built for their workflow, all talking to one API.
+
+**Engineering note:** in October 2026, live orders were getting stranded in PENDING/READY states. I traced the flow across the customer app, kitchen hub, and admin portal, found where the status transitions broke, fixed it, and load-tested the system afterwards (200/200 requests, p95 1.18 s).
+
+## 🧰 Tech Stack
 
 | Component | Technology |
 |---|---|
@@ -64,8 +95,13 @@ The backend API runs on an **Oracle Cloud** VM. The two frontends are hosted on 
 ├── backend/              # Flask API (app.py, models.py, migrations, tests)
 ├── frontend-customer/    # Customer storefront (React + Vite)
 ├── frontend-admin/       # Admin dashboard + POS + KDS (React + Vite)
+├── zap-scan/             # OWASP ZAP scan config + OpenAPI specs
+├── scripts/              # Database setup script
+├── .github/workflows/    # Tests + scheduled security audit
+├── BACKEND_AUTH.md       # Backend authentication notes
 ├── docker-compose.yml    # Backend, MySQL, Redis and both frontends
-└── .env.example          # Environment variable template
+├── .env.example          # Environment variable template
+└── LICENSE
 ```
 
 ## 🚀 Getting Started
@@ -79,7 +115,7 @@ cd FoodPilot
 cp .env.example .env
 # Fill in real secrets in .env
 
-docker-compose up --build -d
+docker compose up --build -d
 ```
 
 | Service | URL |
@@ -143,6 +179,8 @@ Credentials are stored encrypted and managed from **Admin → Payment Gateway**.
 
 ## 🧪 Testing
 
+15 backend test files, run in GitHub Actions on every push:
+
 ```bash
 cd backend
 REDIS_URL=memory:// python -m unittest discover tests/ -v
@@ -150,4 +188,8 @@ REDIS_URL=memory:// python -m unittest discover tests/ -v
 
 ## 👨‍💻 Author
 
-**Tiruveedhi Neeraj Venkata Sai** — [@neerajsait](https://github.com/neerajsait)
+**Tiruveedhi Neeraj Venkata Sai**
+
+- GitHub: [@neerajsait](https://github.com/neerajsait)
+- LinkedIn: [neerajsait](https://www.linkedin.com/in/neerajsait/)
+- Portfolio: [neerajsait.netlify.app](https://neerajsait.netlify.app/)
